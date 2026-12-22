@@ -1,5 +1,7 @@
 #!/bin/bash
-# First-boot setup for a fresh Ubuntu 24.04 server (passed as Lightsail user data; runs as root).
+# One-time setup for a fresh Ubuntu 24.04 server. Run it from your laptop:
+#   ssh -i ~/.ssh/krikbuzz_server ubuntu@<server-ip> 'sudo bash -s' < deploy/server-setup.sh
+# Not passed as Lightsail user data: Lightsail runs that with sh, which rejects `pipefail`.
 set -euxo pipefail
 export DEBIAN_FRONTEND=noninteractive
 
