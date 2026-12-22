@@ -1,0 +1,58 @@
+"""Database tables."""
+
+from datetime import datetime
+
+from sqlalchemy import CheckConstraint, ForeignKey, Index, func
+from sqlalchemy.dialects.postgresql import TIMESTAMP
+from sqlalchemy.orm import DeclarativeBase, Mapped, mapped_column
+
+
+class Base(DeclarativeBase):
+    type_annotation_map = {datetime: TIMESTAMP(timezone=True)}
+
+
+class Match(Base):
+    __tablename__ = "matches"
+
+    id: Mapped[str] = mapped_column(primary_key=True)
+    name: Mapped[str]
+    team_a: Mapped[str]
+    team_b: Mapped[str]
+    max_overs: Mapped[int]
+    created_at: Mapped[datetime] = mapped_column(server_default=func.now())
+
+
+class Ball(Base):
+    """One delivery. Rows are only ever added, never changed: this is the match's history."""
+
+    __tablename__ = "balls"
+
+    # Primary key (match_id, seq): Postgres itself refuses a duplicate seq, and the
+    # same index makes "every ball after seq N, in order" a fast range read.
+    match_id: Mapped[str] = mapped_column(ForeignKey("matches.id"), primary_key=True)
+    seq: Mapped[int] = mapped_column(primary_key=True, autoincrement=False)
+
+    # The demo match loops, so seq keeps climbing while game goes 1, 2, 3...
+    game: Mapped[int]
+    innings: Mapped[int]
+    over: Mapped[int]  # counts from 1
+    ball: Mapped[int]  # 1-6; repeats after a wide or no-ball
+
+    batter: Mapped[str]
+    bowler: Mapped[str]
+    runs_bat: Mapped[int]
+    extra_type: Mapped[str | None]
+    extra_runs: Mapped[int]
+    wicket: Mapped[str | None]
+
+    # Innings score after this ball, so a client can show it without doing any maths.
+    score_runs: Mapped[int]
+    score_wickets: Mapped[int]
+    score_legal_balls: Mapped[int]
+
+    created_at: Mapped[datetime] = mapped_column(server_default=func.now())
+
+    __table_args__ = (
+        Index("ix_balls_match_game_seq", "match_id", "game", "seq"),
+        CheckConstraint("seq > 0", name="ck_balls_seq_positive"),
+    )

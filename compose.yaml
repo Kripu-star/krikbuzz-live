@@ -1,5 +1,5 @@
 # Production stack. Runs on one server: `docker compose up -d --build`
-# Postgres, Redis, the simulator and a second API copy join as those features land.
+# Redis and a second API copy join as those features land.
 
 x-defaults: &defaults
   restart: unless-stopped # come back after a crash or a server reboot
@@ -7,13 +7,49 @@ x-defaults: &defaults
     driver: json-file
     options: { max-size: "10m", max-file: "3" } # logs can't fill the disk
 
+x-backend: &backend
+  build: ./backend
+  image: krikbuzz-backend # built once, shared by the API, the simulator and the migrations
+  environment:
+    DATABASE_URL: postgresql+asyncpg://krikbuzz:${POSTGRES_PASSWORD:?set POSTGRES_PASSWORD in .env}@postgres:5432/krikbuzz
+
 services:
-  api:
+  postgres:
     <<: *defaults
-    build: ./backend
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_USER: krikbuzz
+      POSTGRES_DB: krikbuzz
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
+    volumes:
+      - postgres_data:/var/lib/postgresql/data # every ball survives a restart or redeploy
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -h 127.0.0.1 -U krikbuzz -d krikbuzz"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
+  # Updates the tables, then exits. The API and simulator start only after it succeeds.
+  migrate:
+    <<: *backend
+    command: ["alembic", "upgrade", "head"]
+    depends_on:
+      postgres: { condition: service_healthy }
+
+  # Exactly one of these. A second would only wait for the first one's lock.
+  simulator:
+    <<: [*defaults, *backend]
+    command: ["python", "-m", "app.simulator"]
+    depends_on:
+      migrate: { condition: service_completed_successfully }
+
+  api:
+    <<: [*defaults, *backend]
+    depends_on:
+      migrate: { condition: service_completed_successfully }
     expose: ["8000"] # reachable by Caddy only, not from the internet
     healthcheck:
-      test: ["CMD", "/srv/.venv/bin/python", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:8000/api/health', timeout=3)"]
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:8000/api/health', timeout=3)"]
       interval: 10s
       timeout: 5s
       retries: 3
@@ -33,3 +69,4 @@ services:
 
 volumes:
   caddy_data:
+  postgres_data:
