@@ -1,0 +1,35 @@
+# Production stack. Runs on one server: `docker compose up -d --build`
+# Postgres, Redis, the simulator and a second API copy join as those features land.
+
+x-defaults: &defaults
+  restart: unless-stopped # come back after a crash or a server reboot
+  logging:
+    driver: json-file
+    options: { max-size: "10m", max-file: "3" } # logs can't fill the disk
+
+services:
+  api:
+    <<: *defaults
+    build: ./backend
+    expose: ["8000"] # reachable by Caddy only, not from the internet
+    healthcheck:
+      test: ["CMD", "/srv/.venv/bin/python", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:8000/api/health', timeout=3)"]
+      interval: 10s
+      timeout: 5s
+      retries: 3
+      start_period: 10s
+
+  caddy:
+    <<: *defaults
+    image: caddy:2-alpine
+    ports: ["80:80", "443:443"]
+    environment:
+      SITE_ADDRESS: ${SITE_ADDRESS:?set SITE_ADDRESS in .env}
+    volumes:
+      - ./deploy/Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy_data:/data # HTTPS certificates: must survive restarts
+    depends_on:
+      api: { condition: service_healthy }
+
+volumes:
+  caddy_data:

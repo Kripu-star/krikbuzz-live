@@ -1,0 +1,6 @@
+# Caddy gets and renews the HTTPS certificate for this address by itself.
+{$SITE_ADDRESS} {
+	encode gzip
+	# Also carries WebSocket upgrades, so /ws needs no extra config.
+	reverse_proxy api:8000
+}
