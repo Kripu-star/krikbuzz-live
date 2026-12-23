@@ -9,12 +9,15 @@ import logging
 import os
 import random
 
+from redis.asyncio import Redis
+from redis.exceptions import RedisError
 from sqlalchemy import text
 from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.db import SessionLocal, engine
-from app.match_service import load_current_game, new_game, record_ball
+from app.live import REDIS_URL, publish
+from app.match_service import ball_json, load_current_game, new_game, record_ball
 from app.models import Ball, Match
 from app.scoring import Delivery, Game
 
@@ -80,7 +83,18 @@ class Simulator:
         return ball
 
 
+async def announce(redis: Redis, ball: Ball) -> None:
+    """Tell the API copies about a saved ball. If Redis is down the match carries on:
+    the ball is already stored, and fans pick it up from there."""
+    try:
+        async with asyncio.timeout(1):
+            await publish(redis, ball.match_id, ball_json(ball))
+    except (RedisError, OSError, TimeoutError) as error:
+        log.warning("ball %s saved but not announced: %r", ball.seq, error)
+
+
 async def main() -> None:
+    redis = Redis.from_url(REDIS_URL)
     # Only one simulator may run. A second one waits here until the first one's
     # connection closes, and Postgres releases the lock even if it crashed.
     async with engine.connect() as lock:
@@ -97,7 +111,8 @@ async def main() -> None:
         next_at = clock.time()
         while True:
             async with SessionLocal() as session:
-                await simulator.bowl(session)
+                ball = await simulator.bowl(session)
+            await announce(redis, ball)
             # Aim at fixed times, so slow writes don't add up. After a long stall, start afresh
             # instead of rushing through the balls that were due.
             next_at = max(next_at + BALL_INTERVAL, clock.time())

@@ -13,4 +13,5 @@ trap '"$PG_BIN/pg_ctl" -D "$DIR/data" -m immediate stop >/dev/null 2>&1 || true;
 "$PG_BIN/pg_ctl" -D "$DIR/data" -o "-c listen_addresses='' -k $DIR -c fsync=off" -l "$DIR/log" -w start >/dev/null
 
 export DATABASE_URL="postgresql+asyncpg://test@/postgres?host=$DIR"
+export REDIS_URL="redis://not-used-in-tests" # tests hand messages straight to the hub
 uv run ${RUN:-pytest} "$@"

@@ -31,6 +31,10 @@ def record_ball(match_id: str, game: Game, game_no: int, seq: int, d: Delivery) 
     return ball
 
 
+async def newest_seq(session: AsyncSession, match_id: str) -> int:
+    return await session.scalar(select(func.max(Ball.seq)).where(Ball.match_id == match_id)) or 0
+
+
 async def current_game_no(session: AsyncSession, match_id: str) -> int:
     newest = select(Ball.game).where(Ball.match_id == match_id).order_by(Ball.seq.desc()).limit(1)
     return await session.scalar(newest) or 1

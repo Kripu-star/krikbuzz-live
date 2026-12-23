@@ -1,28 +1,30 @@
 """Krikbuzz Live API entry point."""
 
-from fastapi import FastAPI, WebSocket, WebSocketDisconnect
+import asyncio
+from collections.abc import AsyncIterator
+from contextlib import asynccontextmanager
 
+from fastapi import FastAPI
+
+from app.live import relay_from_redis
+from app.routes_live import router as live_router
 from app.routes_matches import router as matches_router
 
-app = FastAPI(title="Krikbuzz Live")
+
+@asynccontextmanager
+async def lifespan(_: FastAPI) -> AsyncIterator[None]:
+    """Listen to Redis from startup to shutdown."""
+    relay = asyncio.create_task(relay_from_redis())
+    yield
+    relay.cancel()
+
+
+app = FastAPI(title="Krikbuzz Live", lifespan=lifespan)
 app.include_router(matches_router)
+app.include_router(live_router)
 
 
 @app.get("/api/health")
 async def health() -> dict:
     # Contract from the brief: exactly {"status": "ok"}
     return {"status": "ok"}
-
-
-@app.websocket("/ws")
-async def match_socket(websocket: WebSocket, matchId: str = "demo", since: int = 0):
-    # Placeholder: proves WebSockets survive the proxy in production.
-    # The next step replaces this with replay-from-`since` + live fan-out.
-    await websocket.accept()
-    await websocket.send_json({"type": "hello", "matchId": matchId, "since": since})
-    try:
-        while True:
-            text = await websocket.receive_text()
-            await websocket.send_json({"type": "echo", "text": text})
-    except WebSocketDisconnect:
-        pass
