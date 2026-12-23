@@ -12,6 +12,9 @@ x-backend: &backend
   environment:
     DATABASE_URL: postgresql+asyncpg://krikbuzz:${POSTGRES_PASSWORD:?set POSTGRES_PASSWORD in .env}@postgres:5432/krikbuzz
     REDIS_URL: redis://redis:6379
+    JWT_SECRET: ${JWT_SECRET:?set JWT_SECRET in .env}
+    TEST_ADMIN_PASSWORD: ${TEST_ADMIN_PASSWORD:?set TEST_ADMIN_PASSWORD in .env}
+    TEST_FAN_PASSWORD: ${TEST_FAN_PASSWORD:?set TEST_FAN_PASSWORD in .env}
 
 services:
   postgres:
@@ -40,10 +43,10 @@ services:
       timeout: 3s
       retries: 10
 
-  # Updates the tables, then exits. The API and simulator start only after it succeeds.
+  # Updates the tables and the test logins, then exits. The API and simulator start only after it succeeds.
   migrate:
     <<: *backend
-    command: ["alembic", "upgrade", "head"]
+    command: ["sh", "-c", "alembic upgrade head && python -m app.seed"]
     depends_on:
       postgres: { condition: service_healthy }
 

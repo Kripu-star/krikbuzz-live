@@ -66,6 +66,19 @@ class Hub:
 
 hub = Hub()
 
+# Connects on first use. For quick commands only: relay_from_redis has its own connection.
+redis_client = Redis.from_url(REDIS_URL, decode_responses=True)
+
+
+def get_redis() -> Redis:
+    """FastAPI dependency, so tests can swap in a fake one."""
+    return redis_client
+
+
+def simulate_key(match_id: str) -> str:
+    """The Redis list where admins leave requests for the simulator."""
+    return f"simulate:{match_id}"
+
 
 async def publish(redis: Redis, match_id: str, message: dict) -> None:
     """Announce a message to every API copy."""

@@ -16,7 +16,7 @@ from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.db import SessionLocal, engine
-from app.live import REDIS_URL, publish
+from app.live import REDIS_URL, publish, simulate_key
 from app.match_service import ball_json, load_current_game, new_game, record_ball
 from app.models import Ball, Match
 from app.scoring import Delivery, Game
@@ -93,6 +93,22 @@ async def announce(redis: Redis, ball: Ball) -> None:
         log.warning("ball %s saved but not announced: %r", ball.seq, error)
 
 
+async def wait_for_next_ball(redis: Redis, match_id: str, seconds: float) -> bool:
+    """Wait until the next ball is due. Returns True early if an admin asked for one now."""
+    clock = asyncio.get_running_loop()
+    due = clock.time() + seconds
+    try:
+        # Redis stops waiting a little before the ball is due. The outer timeout is only
+        # for when Redis hangs. (To Redis, a timeout of 0 would mean "wait forever".)
+        async with asyncio.timeout_at(due):
+            if seconds > 0.2 and await redis.blpop([simulate_key(match_id)], timeout=seconds - 0.1):
+                return True
+    except (RedisError, OSError, TimeoutError):
+        pass  # Redis is only needed for admin requests: the match keeps its own time
+    await asyncio.sleep(due - clock.time())
+    return False
+
+
 async def main() -> None:
     redis = Redis.from_url(REDIS_URL)
     # Only one simulator may run. A second one waits here until the first one's
@@ -116,7 +132,8 @@ async def main() -> None:
             # Aim at fixed times, so slow writes don't add up. After a long stall, start afresh
             # instead of rushing through the balls that were due.
             next_at = max(next_at + BALL_INTERVAL, clock.time())
-            await asyncio.sleep(next_at - clock.time())
+            if await wait_for_next_ball(redis, simulator.match.id, next_at - clock.time()):
+                next_at = clock.time()
 
 
 if __name__ == "__main__":

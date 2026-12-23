@@ -1,12 +1,15 @@
-"""Read-only match endpoints."""
+"""Match endpoints: the scorecard, missed balls, and the admin's simulate."""
 
 from typing import Annotated
 
-from fastapi import APIRouter, Depends, HTTPException, Query
+from fastapi import APIRouter, Body, Depends, HTTPException, Query
+from redis.asyncio import Redis
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.auth import require_admin
 from app.db import get_session
+from app.live import get_redis, simulate_key
 from app.match_service import ball_json, balls_after, load_current_game, match_json
 from app.models import Match
 
@@ -40,3 +43,22 @@ async def scorecard(match: CurrentMatch, session: Session) -> dict:
 async def list_balls(match: CurrentMatch, session: Session, since: Annotated[int, Query(ge=0, le=2**31 - 1)] = 0) -> dict:
     balls, has_more = await balls_after(session, match.id, since)
     return {"balls": [ball_json(b) for b in balls], "hasMore": has_more}
+
+
+# require_admin comes first, so a fan gets 403 without learning which matches exist.
+@router.post("/{match_id}/simulate", status_code=202, dependencies=[Depends(require_admin)])
+async def simulate(
+    match: CurrentMatch,
+    redis: Annotated[Redis, Depends(get_redis)],
+    balls: Annotated[int, Body(embed=True, ge=1, le=12)] = 1,
+) -> dict:
+    """Bowl the next balls right now instead of waiting for the clock.
+
+    Only the simulator ever bowls, so the API leaves it a note rather than writing
+    balls itself: two writers would fight over the next seq.
+    """
+    async with redis.pipeline() as pipe:
+        pipe.rpush(simulate_key(match.id), *["ball"] * balls)
+        pipe.expire(simulate_key(match.id), 30)  # don't act on old requests after an outage
+        await pipe.execute()
+    return {"matchId": match.id, "ballsRequested": balls}

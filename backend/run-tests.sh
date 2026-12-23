@@ -14,4 +14,5 @@ trap '"$PG_BIN/pg_ctl" -D "$DIR/data" -m immediate stop >/dev/null 2>&1 || true;
 
 export DATABASE_URL="postgresql+asyncpg://test@/postgres?host=$DIR"
 export REDIS_URL="redis://not-used-in-tests" # tests hand messages straight to the hub
+export JWT_SECRET=only-for-tests-0123456789-0123456789
 uv run ${RUN:-pytest} "$@"
