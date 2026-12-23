@@ -2,5 +2,12 @@
 {$SITE_ADDRESS} {
 	encode gzip
 	# Also carries WebSocket upgrades, so /ws needs no extra config.
-	reverse_proxy api:8000
+	reverse_proxy api1:8000 api2:8000 {
+		lb_policy least_conn # new fans go to the copy with fewer connections
+		lb_try_duration 5s # if one copy is down, try the other before giving up
+		health_uri /api/health
+		health_interval 5s
+		health_timeout 3s
+		header_down X-Server-Time {time.now.unix_ms} # lets scripts/load_test.py measure delays exactly
+	}
 }

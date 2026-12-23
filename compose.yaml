@@ -1,5 +1,4 @@
 # Production stack. Runs on one server: `docker compose up -d --build`
-# Redis and a second API copy join as those features land.
 
 x-defaults: &defaults
   restart: unless-stopped # come back after a crash or a server reboot
@@ -12,6 +11,7 @@ x-backend: &backend
   image: krikbuzz-backend # built once, shared by the API, the simulator and the migrations
   environment:
     DATABASE_URL: postgresql+asyncpg://krikbuzz:${POSTGRES_PASSWORD:?set POSTGRES_PASSWORD in .env}@postgres:5432/krikbuzz
+    REDIS_URL: redis://redis:6379
 
 services:
   postgres:
@@ -29,6 +29,17 @@ services:
       timeout: 3s
       retries: 10
 
+  # Only passes messages on; nothing is stored here, so there is nothing to save to disk.
+  redis:
+    <<: *defaults
+    image: redis:7-alpine
+    command: ["redis-server", "--save", "", "--appendonly", "no", "--maxmemory", "64mb"]
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
   # Updates the tables, then exits. The API and simulator start only after it succeeds.
   migrate:
     <<: *backend
@@ -42,11 +53,14 @@ services:
     command: ["python", "-m", "app.simulator"]
     depends_on:
       migrate: { condition: service_completed_successfully }
+      redis: { condition: service_healthy }
 
-  api:
+  # Two copies of the API. Each hears every ball through Redis and passes it to its own fans.
+  api1: &api
     <<: [*defaults, *backend]
     depends_on:
       migrate: { condition: service_completed_successfully }
+      redis: { condition: service_healthy }
     expose: ["8000"] # reachable by Caddy only, not from the internet
     healthcheck:
       test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:8000/api/health', timeout=3)"]
@@ -55,6 +69,8 @@ services:
       retries: 3
       start_period: 10s
 
+  api2: *api
+
   caddy:
     <<: *defaults
     image: caddy:2-alpine
@@ -62,10 +78,11 @@ services:
     environment:
       SITE_ADDRESS: ${SITE_ADDRESS:?set SITE_ADDRESS in .env}
     volumes:
-      - ./deploy/Caddyfile:/etc/caddy/Caddyfile:ro
+      - ./deploy:/etc/caddy:ro # the folder, not the file: a git pull replaces the file, and Caddy would keep the old one
       - caddy_data:/data # HTTPS certificates: must survive restarts
     depends_on:
-      api: { condition: service_healthy }
+      api1: { condition: service_healthy }
+      api2: { condition: service_healthy }
 
 volumes:
   caddy_data:
