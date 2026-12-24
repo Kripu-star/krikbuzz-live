@@ -11,7 +11,7 @@ import random
 
 from redis.asyncio import Redis
 from redis.exceptions import RedisError
-from sqlalchemy import text
+from sqlalchemy import select, text
 from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -19,7 +19,8 @@ from app.db import SessionLocal, engine
 from app.live import REDIS_URL, publish, simulate_key
 from app.match_service import ball_json, load_current_game, new_game, record_ball
 from app.models import Ball, Match
-from app.scoring import Delivery, Game
+from app.predictions import leaderboard, score_over
+from app.scoring import BALLS_PER_OVER, Delivery, Game
 
 log = logging.getLogger("simulator")
 
@@ -61,6 +62,7 @@ class Simulator:
     def __init__(self, match: Match, game: Game, game_no: int, last_seq: int, rng: random.Random | None = None):
         self.match, self.game, self.game_no, self.last_seq = match, game, game_no, last_seq
         self.rng = rng or random.Random()
+        self.over_result: dict | None = None  # set when the last ball ended an over
 
     @classmethod
     async def resume(cls, session: AsyncSession, rng: random.Random | None = None) -> "Simulator":
@@ -77,20 +79,25 @@ class Simulator:
             self.game = new_game(self.match, self.game_no)
         delivery = next_delivery(self.game, self.rng)
         ball = record_ball(self.match.id, self.game, self.game_no, self.last_seq + 1, delivery)
+        # Waits for any prediction being saved right now. See save_prediction().
+        await session.execute(select(Match.id).where(Match.id == self.match.id).with_for_update())
         session.add(ball)
+        await session.flush()
+        over_ended = ball.next_striker is None or self.game.current.legal_balls % BALLS_PER_OVER == 0 and delivery.is_legal
+        self.over_result = await score_over(session, ball) if over_ended else None
         await session.commit()
         self.last_seq = ball.seq
         return ball
 
 
-async def announce(redis: Redis, ball: Ball) -> None:
-    """Tell the API copies about a saved ball. If Redis is down the match carries on:
-    the ball is already stored, and fans pick it up from there."""
+async def announce(redis: Redis, match_id: str, message: dict) -> None:
+    """Tell the API copies about something already saved. If Redis is down the match
+    carries on, and fans pick it up from the database."""
     try:
         async with asyncio.timeout(1):
-            await publish(redis, ball.match_id, ball_json(ball))
+            await publish(redis, match_id, message)
     except (RedisError, OSError, TimeoutError) as error:
-        log.warning("ball %s saved but not announced: %r", ball.seq, error)
+        log.warning("%s saved but not announced: %r", message["type"], error)
 
 
 async def wait_for_next_ball(redis: Redis, match_id: str, seconds: float) -> bool:
@@ -128,7 +135,12 @@ async def main() -> None:
         while True:
             async with SessionLocal() as session:
                 ball = await simulator.bowl(session)
-            await announce(redis, ball)
+                await announce(redis, ball.match_id, ball_json(ball))
+                if simulator.over_result:
+                    # Everyone gets the new leaderboard in this one message, so an over
+                    # ending doesn't make every fan's phone ask for it at the same moment.
+                    top = await leaderboard(session, ball.match_id)
+                    await announce(redis, ball.match_id, simulator.over_result | {"leaderboard": top})
             # Aim at fixed times, so slow writes don't add up. After a long stall, start afresh
             # instead of rushing through the balls that were due.
             next_at = max(next_at + BALL_INTERVAL, clock.time())

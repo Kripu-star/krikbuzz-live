@@ -2,7 +2,7 @@
 
 from datetime import datetime
 
-from sqlalchemy import CheckConstraint, ForeignKey, Index, func
+from sqlalchemy import CheckConstraint, ForeignKey, Index, UniqueConstraint, func
 from sqlalchemy.dialects.postgresql import TIMESTAMP
 from sqlalchemy.orm import DeclarativeBase, Mapped, mapped_column
 
@@ -74,4 +74,25 @@ class Ball(Base):
     __table_args__ = (
         Index("ix_balls_match_game_seq", "match_id", "game", "seq"),
         CheckConstraint("seq > 0", name="ck_balls_seq_positive"),
+    )
+
+
+class Prediction(Base):
+    __tablename__ = "predictions"
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    match_id: Mapped[str] = mapped_column(ForeignKey("matches.id"))
+    game: Mapped[int]
+    innings: Mapped[int]
+    over: Mapped[int]
+    user_id: Mapped[int] = mapped_column(ForeignKey("users.id", ondelete="CASCADE"))
+    bucket: Mapped[str]
+    points: Mapped[int | None]  # empty until the over ends
+    created_at: Mapped[datetime] = mapped_column(server_default=func.now())
+
+    __table_args__ = (
+        # One per fan per over, enforced here so that two quick taps can't both count. The
+        # columns are in this order so the same index finds everyone's guess for an over.
+        UniqueConstraint("match_id", "game", "innings", "over", "user_id", name="uq_predictions_one_per_over"),
+        Index("ix_predictions_user_match", "user_id", "match_id"),
     )
