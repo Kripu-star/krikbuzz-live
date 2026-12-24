@@ -94,6 +94,20 @@ export function chase(balls, maxOvers) {
   return { target, runs, ballsLeft, requiredRate: rate(runs, ballsLeft) };
 }
 
+/** The next over a fan can still predict, or null when this game has none left. */
+export function nextOver(balls, maxOvers) {
+  const last = balls.at(-1);
+  if (!last || !maxOvers) return null;
+  if (last.nextStriker && last.over < maxOvers) {
+    const bowled = legalBalls(last.score.overs) - (last.over - 1) * 6;
+    return { innings: last.innings, over: last.over + 1, ballsUntilLocked: 6 - bowled };
+  }
+  // The last over of an innings, or a break: up next is the first over of the chase.
+  if (last.innings === 2) return null;
+  const ballsUntilLocked = last.nextStriker ? maxOvers * 6 - legalBalls(last.score.overs) : 0;
+  return { innings: 2, over: 1, ballsUntilLocked };
+}
+
 /** Who won, or null if we didn't see the game through to its end. */
 export function gameResult(balls) {
   const first = balls.findLast((b) => b.innings === 1);

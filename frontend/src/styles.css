@@ -125,6 +125,25 @@ abbr { text-decoration: none; }
 .figures tbody th small { display: block; line-height: 1.1; }
 .extras { padding: 0.5rem 1rem; background: var(--card); border-top: 1px solid var(--line); color: var(--soft); }
 
+/* Predict */
+.next-over { background: var(--card); padding: 1.1rem 1rem; border-bottom: 1px solid var(--line); }
+.next-over h3 { font: 700 1.5rem/1.15 var(--numbers); }
+.locks, .hint { color: var(--soft); }
+.hint { font-size: 0.9rem; margin-top: 0.6rem; }
+.buckets { display: grid; grid-template-columns: repeat(3, 1fr); gap: 0.6rem; margin-top: 0.75rem; }
+.buckets button { min-height: 4rem; border: 2px solid var(--action); border-radius: 0.6rem; background: none; font: 700 1.7rem/1 var(--numbers); }
+.buckets button:hover:enabled { background: var(--page); }
+.buckets button:disabled { cursor: default; border-color: var(--line); color: var(--soft); }
+.buckets button.picked { background: var(--marigold); border-color: var(--marigold); color: #14292c; }
+.mine h3, .board-list h3 { display: flex; justify-content: space-between; font: 600 1.15rem/1.2 var(--numbers); padding: 1rem 1rem 0.5rem; }
+.mine ul { list-style: none; padding: 0; background: var(--card); }
+.mine li { display: grid; grid-template-columns: 1fr 3.5rem 6rem; padding: 0.55rem 1rem; border-bottom: 1px solid var(--line); }
+.mine li strong { text-align: right; font-weight: 600; }
+.mine li.right strong { color: var(--action); }
+.empty.small { padding: 1.25rem 1rem; background: var(--card); }
+.rank { display: inline-block; min-width: 1.6rem; font: 700 1.1rem/1 var(--numbers); }
+.me > * { background: color-mix(in srgb, var(--marigold) 22%, var(--card)); }
+
 /* Log in */
 dialog { margin: auto; border: 0; padding: 0; width: min(24rem, calc(100vw - 2rem)); border-radius: 0.75rem; background: var(--card); color: var(--text); }
 dialog::backdrop { background: rgb(6 20 22 / 0.65); }

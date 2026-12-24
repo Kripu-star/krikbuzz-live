@@ -2,17 +2,20 @@ import { useState } from "react";
 import AuthDialog from "./components/AuthDialog.jsx";
 import Announcer from "./components/Announcer.jsx";
 import BallFeed from "./components/BallFeed.jsx";
+import Predict from "./components/Predict.jsx";
 import Scoreboard from "./components/Scoreboard.jsx";
 import Scorecard from "./components/Scorecard.jsx";
 import Tabs from "./components/Tabs.jsx";
 import { useAuth } from "./useAuth.js";
 import { useLiveMatch } from "./useLiveMatch.js";
+import { usePredictions } from "./usePredictions.js";
 
 const STATUS_TEXT = { connecting: "Connecting", live: "Live", reconnecting: "Reconnecting" };
 
 export default function App() {
   const match = useLiveMatch("demo");
   const auth = useAuth();
+  const predictions = usePredictions(match, auth);
   const [authOpen, setAuthOpen] = useState(false);
 
   if (match.status === "not-found") {
@@ -51,6 +54,11 @@ export default function App() {
         <Tabs
           tabs={[
             { id: "feed", label: "Ball by ball", content: <BallFeed match={match} started={started} /> },
+            {
+              id: "predict",
+              label: "Predict",
+              content: <Predict match={match} predictions={predictions} user={auth.user} onLogIn={() => setAuthOpen(true)} />,
+            },
             { id: "card", label: "Scorecard", content: <Scorecard match={match} started={started} /> },
           ]}
         />

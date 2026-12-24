@@ -10,10 +10,10 @@ const BATCH_MS = 50;
 const MATCH_NOT_FOUND = 4404;
 
 /**
- * onBalls(balls) gets new balls in order. onStatus gets "connecting", "live", "reconnecting"
+ * onBalls(balls) gets new balls in order. onMessage gets everything else. onStatus gets "connecting", "live", "reconnecting"
  * or "not-found". Returns a function that stops everything.
  */
-export function openFeed(matchId, { onBalls, onStatus, WebSocketClass = WebSocket }) {
+export function openFeed(matchId, { onBalls, onMessage, onStatus, WebSocketClass = WebSocket }) {
   let socket, retryTimer, silenceTimer, batchTimer;
   let batch = [];
   let lastSeq = 0; // the "start pointer": sent on every reconnect
@@ -30,7 +30,8 @@ export function openFeed(matchId, { onBalls, onStatus, WebSocketClass = WebSocke
 
   function receive(message) {
     watchForSilence();
-    if (message.type !== "ball" || message.seq <= lastSeq) return;
+    if (message.type !== "ball") return onMessage(message);
+    if (message.seq <= lastSeq) return;
     lastSeq = message.seq;
     failures = 0;
     batch.push(message);

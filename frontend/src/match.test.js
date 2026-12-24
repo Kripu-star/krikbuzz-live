@@ -1,6 +1,6 @@
 import { expect, test } from "vitest";
 import game from "./fixtures/game.json"; // one full game, recorded from the real simulator
-import { addBalls, chase, describe as describeBall, emptyMatch, gameResult, inningsCard, overs } from "./match.js";
+import { addBalls, chase, describe as describeBall, emptyMatch, gameResult, inningsCard, nextOver, overs } from "./match.js";
 
 const { balls, scorecard } = game;
 
@@ -44,6 +44,17 @@ test("the chase counts legal balls only", () => {
   const chasing = balls.slice(0, balls.findIndex((b) => b.innings === 2 && b.score.overs === "3.2") + 1);
   const target = scorecard.innings[0].runs + 1;
   expect(chase(chasing, 10)).toMatchObject({ target, runs: target - chasing.at(-1).score.runs, ballsLeft: 40 });
+});
+
+test("the next over to predict", () => {
+  const after = (innings, oversText) =>
+    nextOver(balls.slice(0, balls.findLastIndex((b) => b.innings === innings && b.score.overs === oversText) + 1), 10);
+  expect(after(1, "0.4")).toEqual({ innings: 1, over: 2, ballsUntilLocked: 2 });
+  expect(after(1, "1.0")).toEqual({ innings: 1, over: 2, ballsUntilLocked: 0 }); // the gap between overs
+  expect(after(1, "9.2")).toEqual({ innings: 2, over: 1, ballsUntilLocked: 4 });
+  expect(after(1, "10.0")).toEqual({ innings: 2, over: 1, ballsUntilLocked: 0 });
+  expect(after(2, "9.1")).toBeNull();
+  expect(nextOver([], 10)).toBeNull();
 });
 
 test("overs are grouped newest first and none are lost", () => {

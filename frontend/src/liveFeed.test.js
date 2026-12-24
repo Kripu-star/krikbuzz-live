@@ -1,7 +1,7 @@
 import { afterEach, beforeEach, expect, test, vi } from "vitest";
 import { openFeed } from "./liveFeed.js";
 
-let sockets, received, statuses, stop;
+let sockets, received, messages, statuses, stop;
 class FakeSocket {
   constructor(url) {
     this.url = url;
@@ -20,9 +20,11 @@ beforeEach(() => {
   vi.stubGlobal("window", new EventTarget());
   sockets = [];
   received = [];
+  messages = [];
   statuses = [];
   stop = openFeed("demo", {
     onBalls: (balls) => received.push(balls.map((b) => b.seq)),
+    onMessage: (m) => messages.push(m),
     onStatus: (s) => statuses.push(s),
     WebSocketClass: FakeSocket,
   });
@@ -76,6 +78,12 @@ test("it doesn't retry a match that doesn't exist", () => {
   vi.advanceTimersByTime(60_000);
   expect(sockets).toHaveLength(1);
   expect(statuses.at(-1)).toBe("not-found");
+});
+
+test("messages that aren't balls are passed on", () => {
+  sockets[0].onmessage({ data: '{"type":"over_result","over":3}' });
+  expect(messages).toEqual([{ type: "over_result", over: 3 }]);
+  expect(received).toEqual([]);
 });
 
 test("stopping cancels everything", () => {
