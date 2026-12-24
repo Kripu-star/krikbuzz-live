@@ -1,0 +1,153 @@
+/* The score sits on a painted stadium board; everything else stays quiet around it. */
+:root {
+  color-scheme: light dark;
+  --board: #0f3a40;
+  --board-line: #2b5a60;
+  --board-text: #f3f7f5;
+  --board-soft: #b4cdcc;
+  --marigold: #ffb81c;
+  --page: #e9eff0;
+  --card: #ffffff;
+  --text: #14292c;
+  --soft: #4d6568;
+  --line: #d2dddf;
+  --action: #0b6470;
+  --six: #ffb81c;
+  --four: #1766a6;
+  --wicket: #c4301c;
+  --numbers: "Saira Condensed", "Arial Narrow", sans-serif;
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    --board: #11444b;
+    --page: #0c1719;
+    --card: #142326;
+    --text: #e6efef;
+    --soft: #9db4b6;
+    --line: #28393d;
+    --action: #6cc6d2;
+    --four: #2a7cc0;
+    --wicket: #d2402b;
+  }
+}
+
+* { box-sizing: border-box; margin: 0; }
+body { background: var(--page); color: var(--text); font: 1rem/1.45 Hind, system-ui, sans-serif; }
+button, input { font: inherit; color: inherit; }
+button { cursor: pointer; min-height: 44px; }
+:focus-visible { outline: 3px solid var(--marigold); outline-offset: 2px; }
+.hidden { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+ol { list-style: none; padding: 0; }
+abbr { text-decoration: none; }
+
+/* Header */
+.top { display: flex; align-items: center; gap: 0.75rem; padding: 0.25rem 1rem; max-width: 70rem; margin: auto; }
+.top h1 { font: 700 1.35rem/1 var(--numbers); white-space: nowrap; }
+.top > :last-child { margin-left: auto; }
+.account { display: flex; align-items: center; gap: 0.5rem; min-width: 0; }
+.account-name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; max-width: 9rem; }
+@media (max-width: 30rem) { .account-name { display: none; } }
+.quiet { background: none; border: 0; color: var(--action); font-weight: 600; padding: 0 0.5rem; white-space: nowrap; }
+.status { display: inline-flex; align-items: center; gap: 0.4rem; font-size: 0.875rem; color: var(--soft); }
+.status::before { content: ""; width: 0.6rem; height: 0.6rem; border-radius: 50%; background: var(--soft); }
+.status.live::before { background: var(--wicket); animation: pulse 2.5s ease-in-out infinite; }
+.status.reconnecting::before { background: var(--marigold); }
+@keyframes pulse { 50% { opacity: 0.35; } }
+.banner { background: var(--marigold); color: #14292c; padding: 0.5rem 1rem; text-align: center; }
+
+.layout { max-width: 70rem; margin: auto; padding-bottom: 2rem; }
+
+/* The board */
+.board { background: var(--board); color: var(--board-text); padding: 1rem; font-variant-numeric: tabular-nums; }
+.board-match, .previous { color: var(--board-soft); font-size: 0.9rem; }
+.previous { margin-top: 0.35rem; }
+.team { font: 600 1.4rem/1.2 var(--numbers); margin-top: 0.25rem; }
+.score { display: flex; align-items: baseline; flex-wrap: wrap; column-gap: 1rem; }
+.total { font: 700 clamp(4.5rem, 24vw, 6.5rem)/1 var(--numbers); }
+.slash { color: var(--marigold); padding: 0 0.04em; }
+.overs { font: 600 1.4rem/1 var(--numbers); }
+.of { color: var(--board-soft); }
+.rates { display: flex; gap: 1.5rem; margin-top: 0.5rem; }
+.rates dt { color: var(--board-soft); font-size: 0.85rem; }
+.rates dd { font: 600 1.3rem/1.1 var(--numbers); }
+.need { margin-top: 0.6rem; font-size: 1.1rem; }
+.need strong { color: var(--marigold); }
+.this-over { display: flex; align-items: center; gap: 0.75rem; border-top: 1px solid var(--board-line); margin-top: 0.85rem; padding-top: 0.75rem; }
+.this-over h3 { font: 600 1.1rem/1 var(--numbers); white-space: nowrap; }
+.balls { display: flex; flex-wrap: wrap; gap: 0.35rem; min-height: 2.1rem; }
+.crease { width: 100%; border-collapse: collapse; margin-top: 0.75rem; }
+.crease th { text-align: left; font-weight: 400; padding: 0.2rem 0; }
+.crease td { text-align: right; white-space: nowrap; }
+.crease tr:last-child > * { border-top: 1px solid var(--board-line); padding-top: 0.45rem; }
+.crease tr:nth-last-child(2) > * { padding-bottom: 0.45rem; }
+.on-strike { color: var(--marigold); font-size: 0.85rem; }
+.bowler .on-strike { color: var(--board-soft); }
+
+/* One ball */
+.ball { display: inline-grid; place-items: center; min-width: 2.1rem; height: 2.1rem; padding: 0 0.35rem; border-radius: 1.05rem; font: 700 1.05rem/1 var(--numbers); border: 1px solid currentColor; flex: none; }
+.ball.six { background: var(--six); border-color: var(--six); color: #14292c; }
+.ball.four { background: var(--four); border-color: var(--four); color: #fff; }
+.ball.wicket { background: var(--wicket); border-color: var(--wicket); color: #fff; }
+.ball.dot, .ball.extra, .ball.runs { opacity: 0.9; }
+.ball.dot { font-size: 1.6rem; }
+
+.skeleton { height: 1.2rem; margin-top: 0.75rem; border-radius: 0.3rem; background: var(--board-line); animation: pulse 1.6s ease-in-out infinite; }
+.skeleton.tall { height: 5.5rem; width: 60%; }
+
+/* Tabs */
+[role="tablist"] { display: flex; background: var(--card); border-bottom: 1px solid var(--line); position: sticky; top: 0; z-index: 1; }
+[role="tab"] { flex: 1; background: none; border: 0; border-bottom: 3px solid transparent; color: var(--soft); font-weight: 600; min-height: 48px; }
+[role="tab"][aria-selected="true"] { color: var(--text); border-color: var(--action); }
+[role="tab"]:focus-visible, [role="tabpanel"]:focus-visible { outline-offset: -3px; }
+.empty { padding: 2.5rem 1rem; text-align: center; color: var(--soft); }
+
+/* Ball by ball */
+.over h3, .innings h3 { display: flex; justify-content: space-between; gap: 1rem; font: 600 1.15rem/1.2 var(--numbers); padding: 1rem 1rem 0.4rem; }
+.over-sum { color: var(--soft); }
+.over ol { background: var(--card); }
+.over li { display: flex; align-items: center; gap: 0.75rem; padding: 0.55rem 1rem; border-bottom: 1px solid var(--line); }
+.when { width: 2rem; color: var(--soft); font: 600 1.05rem/1 var(--numbers); }
+.over .ball { width: 2.6rem; }
+.what { display: grid; min-width: 0; }
+.what strong { font-weight: 600; }
+.what > span { color: var(--soft); font-size: 0.9rem; }
+
+/* Scorecard */
+.innings { font-variant-numeric: tabular-nums; }
+.innings small { color: var(--soft); font-weight: 400; }
+.figures { width: 100%; border-collapse: collapse; background: var(--card); }
+.figures caption { text-align: left; padding: 0.4rem 1rem; color: var(--soft); font-size: 0.9rem; }
+.figures th, .figures td { padding: 0.45rem 0.35rem; text-align: right; border-top: 1px solid var(--line); }
+.figures th:first-child { text-align: left; padding-left: 1rem; }
+.figures td:last-child, .figures th:last-child { padding-right: 1rem; }
+.figures thead th { color: var(--soft); font-size: 0.85rem; font-weight: 600; }
+.figures tbody th { font-weight: 400; }
+.figures tbody th small { display: block; line-height: 1.1; }
+.extras { padding: 0.5rem 1rem; background: var(--card); border-top: 1px solid var(--line); color: var(--soft); }
+
+/* Log in */
+dialog { margin: auto; border: 0; padding: 0; width: min(24rem, calc(100vw - 2rem)); border-radius: 0.75rem; background: var(--card); color: var(--text); }
+dialog::backdrop { background: rgb(6 20 22 / 0.65); }
+dialog form { display: grid; gap: 0.9rem; padding: 1.5rem; }
+dialog h2 { font: 700 1.6rem/1.1 var(--numbers); }
+dialog label { display: grid; gap: 0.25rem; font-weight: 600; }
+dialog small { font-weight: 400; color: var(--soft); }
+dialog input { min-height: 46px; padding: 0 0.75rem; border: 1px solid var(--soft); border-radius: 0.4rem; background: var(--page); font-weight: 400; }
+.primary { border: 0; border-radius: 0.4rem; background: var(--marigold); color: #14292c; font-weight: 600; min-height: 48px; }
+.primary:disabled { opacity: 0.6; cursor: wait; }
+.link { background: none; border: 0; color: var(--action); text-decoration: underline; }
+.close { position: absolute; top: 0.5rem; right: 0.5rem; width: 44px; background: none; border: 0; }
+.form-error { color: var(--wicket); }
+.form-error:empty { display: none; }
+@media (prefers-color-scheme: dark) { .form-error { color: #ff9a8a; } }
+
+.notice { padding: 20vh 1rem; text-align: center; }
+
+@media (min-width: 56rem) {
+  .layout { display: grid; grid-template-columns: 25rem 1fr; gap: 1.5rem; align-items: start; padding: 1rem; }
+  .board { position: sticky; top: 1rem; padding: 1.5rem; border-radius: 0.75rem; }
+  .top { padding: 0.5rem 1rem; }
+}
+@media (prefers-reduced-motion: reduce) {
+  * { animation: none !important; }
+}

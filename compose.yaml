@@ -76,7 +76,8 @@ services:
 
   caddy:
     <<: *defaults
-    image: caddy:2-alpine
+    build: ./frontend # Caddy with the built React app inside
+    image: krikbuzz-web
     ports: ["80:80", "443:443"]
     environment:
       SITE_ADDRESS: ${SITE_ADDRESS:?set SITE_ADDRESS in .env}
