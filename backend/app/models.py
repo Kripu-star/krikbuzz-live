@@ -63,6 +63,12 @@ class Ball(Base):
     score_wickets: Mapped[int]
     score_legal_balls: Mapped[int]
 
+    # Who faces next, so a client needs no strike rules. Empty when the innings is over,
+    # and on the balls bowled before these columns existed.
+    batting_team: Mapped[str | None]
+    next_striker: Mapped[str | None]
+    next_non_striker: Mapped[str | None]
+
     created_at: Mapped[datetime] = mapped_column(server_default=func.now())
 
     __table_args__ = (

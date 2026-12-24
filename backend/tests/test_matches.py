@@ -115,3 +115,15 @@ async def test_match_before_its_first_ball(simulator, api):
 ])
 async def test_bad_requests(simulator, api, path, status):
     assert (await api.get(path)).status_code == status
+
+
+async def test_each_ball_says_who_bats_next(simulator, session):
+    balls = await bowl(simulator, session, 400)
+    for ball, following in zip(balls, balls[1:]):
+        if (ball.game, ball.innings) == (following.game, following.innings):
+            assert ball.next_striker == following.batter
+            assert ball.next_non_striker not in (None, following.batter)
+        else:
+            assert (ball.next_striker, ball.next_non_striker) == (None, None)
+    assert {b.batting_team for b in balls if b.game == 1 and b.innings == 1} == {"MUM"}
+    assert {b.batting_team for b in balls if b.game == 2 and b.innings == 1} == {"BLR"}

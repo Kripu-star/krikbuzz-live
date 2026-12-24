@@ -24,10 +24,12 @@ def record_ball(match_id: str, game: Game, game_no: int, seq: int, d: Delivery) 
     ball = Ball(  # who, where and when: read before the delivery changes them
         match_id=match_id, seq=seq, game=game_no, innings=len(game.innings), over=inn.over, ball=inn.ball,
         batter=inn.striker, bowler=inn.bowler, runs_bat=d.runs_bat, extra_type=d.extra_type,
-        extra_runs=d.extra_runs, wicket=d.wicket,
+        extra_runs=d.extra_runs, wicket=d.wicket, batting_team=inn.batting_team,
     )
     game.apply(d)
     ball.score_runs, ball.score_wickets, ball.score_legal_balls = inn.runs, inn.wickets, inn.legal_balls
+    if not inn.is_complete:
+        ball.next_striker, ball.next_non_striker = inn.striker, inn.non_striker
     return ball
 
 
@@ -73,6 +75,7 @@ def ball_json(b: Ball) -> dict:
         "matchId": b.match_id,
         "game": b.game,
         "innings": b.innings,
+        "battingTeam": b.batting_team,
         "over": b.over,
         "ball": b.ball,
         "batter": b.batter,
@@ -82,6 +85,8 @@ def ball_json(b: Ball) -> dict:
         "extraType": b.extra_type,
         "extraRuns": b.extra_runs,
         "wicket": b.wicket,
+        "nextStriker": b.next_striker,
+        "nextNonStriker": b.next_non_striker,
         "score": {
             "runs": b.score_runs,
             "wickets": b.score_wickets,
