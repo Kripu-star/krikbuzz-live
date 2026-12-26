@@ -126,6 +126,29 @@ def test_grounding(text, ok):
     assert is_grounded(text, "Dev Rane has 23 from 14 balls. MUM are 45/2.") is ok
 
 
+TWO_PLAYERS = (
+    "Innings 1 batting: Dev Rane 12 from 13 balls, 1 four, 0 sixes, run out. "
+    "Innings 1 batting: Kabir Sathe 17 from 18 balls, 2 fours, 3 sixes, lbw. "
+    "Innings 1 (finished): MUM 76/6 in 10.0 overs, run rate 7.6, 5 extras."
+)
+
+
+@pytest.mark.parametrize("text,ok", [
+    ("Dev Rane made 12 and Kabir Sathe made 17.", True),
+    ("Dev Rane made 17 and Kabir Sathe made 12.", False),  # both numbers are real, but swapped
+    ("Kabir Sathe top scored with 17, hitting 3 sixes.", True),
+    ("Dev Rane made 12, hitting 3 sixes.", False),
+    ("With 17 runs, Kabir Sathe leads.", True),
+    ("With 17 runs, Dev Rane leads.", False),
+    ("Rane's 17 beat Sathe's 12.", False),
+    ("Dev Rane made 76.", False),  # the team's score, not his
+    ("Sathe's 17 helped MUM reach 76/6.", True),
+    ("Dev Rane ne 17 run banaye.", False),
+])
+def test_a_number_must_belong_to_the_right_player(text, ok):
+    assert is_grounded(text, TWO_PLAYERS) is ok
+
+
 def test_bad_commentary_lines_are_dropped():
     facts = {n: "Karthik Reddy to Dev Rane: FOUR (4 runs). Dev Rane has 8 from 3 balls. MUM are 20/1." for n in range(1, 7)}
     reply = {
