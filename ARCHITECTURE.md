@@ -64,6 +64,10 @@ Telling a model not to invent numbers is only a request, so our code checks.
 
 This was needed: in a trial, a model read "4 sixes" and "1 six" and answered 10. The check rejects that answer. We also added ready-made match totals, so no model has to add.
 
+It isn't enough for a number to be real: it must belong to the player it's given to. The code splits the answer into claims, ties each number to the player it's about, and looks for it in statements about that player. So "Rane made 17" is refused if 17 is Sathe's score.
+
+Two gaps are left. The check can't judge a claim with no number or name in it, and it can't tell when a player's own number is used for the wrong thing, such as calling 12 balls 12 runs.
+
 Commentary lines go through the same check, plus a list of things ball data can't know, such as "through the covers" or "a yorker". After each innings the same process writes a summary with three highlights. Each highlight names its facts, and one unsupported sentence refuses the whole summary.
 
 **The AI never holds anything up.** Commentary is its own process, working from balls already saved. For every AI job there is a list of models: one that fails is rested for a while and the next is tried. When all fail, commentary falls back to plain descriptions, chat to a word list, and Ask says it is busy.

@@ -25,7 +25,7 @@ A real-time cricket match centre. Follow a match ball by ball, predict the next 
 ### Known limits
 
 - The AI runs on free plans. Commentary gets about 500 requests a day, roughly 80 minutes with someone watching. After that a backup model is tried, and if it is busy, fans see the plain description of each ball.
-- The grounding check looks at numbers and player names. A wrong claim that contains neither could still get through.
+- The grounding check looks at numbers and player names. A wrong claim that contains neither could still get through. So could a player's own number used for the wrong thing, such as calling 12 balls 12 runs.
 - Moderation can be wrong. In a 16-message test, one model blocked a harmless message because a name in it is also a Hindi insult.
 - Everything runs on one small server. See "What breaks first" in ARCHITECTURE.md.
 
