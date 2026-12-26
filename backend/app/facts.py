@@ -50,16 +50,7 @@ def ball_facts(match: Match, balls: list[Ball]) -> dict[int, str]:
 
 def match_facts(match: Match, balls: list[Ball], last_game: Game | None = None) -> list[str]:
     """Everything "Ask the match" may use: the current game, plus how the one before it ended."""
-    game = new_game(match, balls[0].game if balls else 1)
-    falls: dict[int, list[str]] = defaultdict(list)
-    overs: dict[tuple[int, int], list[Ball]] = defaultdict(list)
-    for b in balls:
-        game.apply(delivery_of(b))
-        inn = game.current
-        overs[b.innings, b.over].append(b)
-        if b.wicket:
-            falls[b.innings].append(f"{b.batter} at {inn.runs}/{inn.wickets} in over {b.over}")
-
+    game = replay(match, balls)
     a, b_ = (TEAMS[t] for t in (match.team_a, match.team_b))
     facts = [
         f"{match.team_a} means {a['name']}, {match.team_b} means {b_['name']}. Each side bats for {match.max_overs} overs at most.",
@@ -67,7 +58,7 @@ def match_facts(match: Match, balls: list[Ball], last_game: Game | None = None) 
         f"{match.team_b} squad: {', '.join(b_['players'])}.",
     ]
     for number, inn in enumerate(game.innings, 1):
-        facts += innings_facts(number, inn, falls[number], {o: bs for (i, o), bs in overs.items() if i == number})
+        facts += innings_facts(number, inn, balls)
     everyone = [p for inn in game.innings for p in inn.batting.values()]
     facts.append(
         f"Whole match so far, both teams together: {count(sum(i.runs for i in game.innings), 'run')}, "
@@ -101,7 +92,34 @@ def match_facts(match: Match, balls: list[Ball], last_game: Game | None = None) 
     return facts
 
 
-def innings_facts(number: int, inn: Innings, falls: list[str], overs: dict[int, list[Ball]]) -> list[str]:
+def replay(match: Match, balls: list[Ball]) -> Game:
+    game = new_game(match, balls[0].game if balls else 1)
+    for b in balls:
+        game.apply(delivery_of(b))
+    return game
+
+
+def finished_innings_facts(match: Match, balls: list[Ball], number: int) -> list[str]:
+    """What the innings summary may use: that one innings, and the result if it ended the game."""
+    game = replay(match, [b for b in balls if b.innings <= number])
+    inn = game.innings[number - 1]
+    facts = [f"{code} means {TEAMS[code]['name']}." for code in (inn.batting_team, inn.bowling_team)]
+    facts += innings_facts(number, inn, balls)
+    if inn.target:
+        facts.append(f"{inn.batting_team} were chasing a target of {inn.target}. {result_text(game)}")
+    else:
+        facts.append(f"{inn.bowling_team} need {count(inn.runs + 1, 'run')} to win.")
+    return facts
+
+
+def innings_facts(number: int, inn: Innings, balls: list[Ball]) -> list[str]:
+    falls: list[str] = []
+    overs: dict[int, list[Ball]] = defaultdict(list)
+    for b in balls:
+        if b.innings == number:
+            overs[b.over].append(b)
+            if b.wicket:
+                falls.append(f"{b.batter} at {b.score_runs}/{b.score_wickets} in over {b.over}")
     team, name = inn.batting_team, f"Innings {number}"
     state = "finished" if inn.is_complete else "in progress"
     batters, bowlers = list(inn.batting.values()), list(inn.bowling.values())

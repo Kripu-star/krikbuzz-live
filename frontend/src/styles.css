@@ -146,6 +146,12 @@ abbr { text-decoration: none; }
 .figures tbody th small { display: block; line-height: 1.1; }
 .extras { padding: 0.5rem 1rem; background: var(--card); border-top: 1px solid var(--line); color: var(--soft); }
 
+.summary { background: var(--card); padding: 1.1rem 1rem; border-bottom: 1px solid var(--line); }
+.summary h3 { font: 700 1.5rem/1.15 var(--numbers); }
+.summary-score, .summary-note { color: var(--soft); }
+.summary-note { font-size: 0.85rem; }
+.summary ul { padding-left: 1.2rem; margin: 0.6rem 0; display: grid; gap: 0.35rem; }
+
 /* Predict */
 .next-over { background: var(--card); padding: 1.1rem 1rem; border-bottom: 1px solid var(--line); }
 .next-over h3 { font: 700 1.5rem/1.15 var(--numbers); }

@@ -1,4 +1,4 @@
-"""AI commentary: one line for every ball. Run with `python -m app.commentary`.
+"""AI commentary: one line for every ball, and a summary after each innings. Run with `python -m app.commentary`.
 
 A process of its own, so a slow AI can never hold up the match. It follows behind the feed:
 every few seconds it writes lines for the newest balls that don't have one yet, together in
@@ -18,11 +18,12 @@ from sqlalchemy.dialects.postgresql import insert
 
 from app.db import SessionLocal, engine
 from app.facts import ball_facts
-from app.grounding import is_grounded
+from app.grounding import INVENTED, is_grounded
 from app.live import REDIS_URL, publish, watching_key
 from app.llm import Model, NoModelAvailable, complete
 from app.match_service import current_game_no, game_balls
 from app.models import Commentary, Match
+from app.summary import write_summary
 
 log = logging.getLogger("commentary")
 
@@ -44,16 +45,6 @@ Never add a number that isn't in that ball's facts. Get the outcome exactly righ
 Vary the wording, and don't start every line with a name. Mention the score or the chase only when it adds drama.
 
 Reply with only a JSON object from ball id to line, like {"812": "Two more to Rane, and he keeps the board ticking."}"""
-
-# Things the ball data can't know. A line with any of these was made up.
-INVENTED = re.compile(
-    r"\b(covers?|mid-?wicket|mid-?on|mid-?off|square|fine leg|third man|long-?on|long-?off|(at|in|the|first|second) slips?|gully|point|"
-    r"pull(s|ed)?|driv(e|es|en|ing)|drove|cuts?|sweeps?|swept|hook(s|ed)?|flick(s|ed)?|loft(s|ed)?|edge[sd]?|"
-    r"defen(d|ds|ded|ce)|block(s|ed)?|yorker|bouncer|full toss|googly|spin(s|ner|ning)?|swing(s|ing)?|pace|crowd|stands|ropes?|div(e|es|ing)|"
-    r"fielders?|keeper|stumps?|straight|ground)\b",
-    re.IGNORECASE,
-)
-
 
 def check_lines(answer: str, facts: dict[int, str]) -> dict[int, str]:
     """The lines worth keeping: about a ball we asked for, and saying nothing its facts don't."""
@@ -125,6 +116,7 @@ async def main() -> None:
                 for match_id in match_ids:
                     if await redis.exists(watching_key(match_id)):
                         await write_lines(redis, match_id, tries)
+                        await write_summary(redis, match_id, tries)
             except (RedisError, OSError) as error:
                 log.warning("Redis is away, trying again: %s", error)
             await pause

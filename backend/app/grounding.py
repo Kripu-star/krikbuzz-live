@@ -31,3 +31,13 @@ def names_in(text: str) -> set[str]:
 def is_grounded(text: str, facts: str) -> bool:
     """Every number and every player in `text` must also be in `facts`."""
     return numbers_in(text) <= numbers_in(facts) and names_in(text) <= names_in(facts)
+
+
+# Things the ball data can't know. A sentence with any of these was made up.
+INVENTED = re.compile(
+    r"\b(covers?|mid-?wicket|mid-?on|mid-?off|square|fine leg|third man|long-?on|long-?off|(at|in|the|first|second) slips?|gully|point|"
+    r"pull(s|ed)?|driv(e|es|en|ing)|drove|cuts?|sweeps?|swept|hook(s|ed)?|flick(s|ed)?|loft(s|ed)?|edge[sd]?|"
+    r"defen(d|ds|ded|ce)|block(s|ed)?|yorker|bouncer|full toss|googly|spin(s|ner|ning)?|swing(s|ing)?|pace|crowd|stands|ropes?|div(e|es|ing)|"
+    r"fielders?|keeper|stumps?|straight|ground)\b",
+    re.IGNORECASE,
+)

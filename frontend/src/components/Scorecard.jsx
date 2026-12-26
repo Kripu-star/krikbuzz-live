@@ -50,10 +50,30 @@ function Innings({ card, teamName }) {
   );
 }
 
+function Summary({ summary, game, teamName }) {
+  const which = summary.innings === 1 ? "first innings" : "chase";
+  return (
+    <section className="summary" aria-labelledby="summary-title">
+      <h3 id="summary-title">
+        {summary.game === game ? "The" : "Last game's"} {which}
+      </h3>
+      <p className="summary-score">{teamName(summary.battingTeam)} {summary.score}</p>
+      <p>{summary.text}</p>
+      <ul>{summary.highlights.map((text) => <li key={text}>{text}</li>)}</ul>
+      <p className="summary-note">Written by AI from the ball data.</p>
+    </section>
+  );
+}
+
 export default function Scorecard({ match, started }) {
   if (!started) return <p className="empty">The scorecard starts with the first ball.</p>;
-  return [2, 1]
-    .map((number) => inningsCard(match.balls, number))
-    .filter(Boolean)
-    .map((card) => <Innings key={card.number} card={card} teamName={match.teamName} />);
+  return (
+    <>
+      {match.summary && <Summary summary={match.summary} game={match.balls.at(-1).game} teamName={match.teamName} />}
+      {[2, 1]
+        .map((number) => inningsCard(match.balls, number))
+        .filter(Boolean)
+        .map((card) => <Innings key={card.number} card={card} teamName={match.teamName} />)}
+    </>
+  );
 }

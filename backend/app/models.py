@@ -3,7 +3,7 @@
 from datetime import datetime
 
 from sqlalchemy import CheckConstraint, ForeignKey, ForeignKeyConstraint, Index, UniqueConstraint, func
-from sqlalchemy.dialects.postgresql import TIMESTAMP
+from sqlalchemy.dialects.postgresql import JSONB, TIMESTAMP
 from sqlalchemy.orm import DeclarativeBase, Mapped, mapped_column
 
 
@@ -123,3 +123,18 @@ class Commentary(Base):
     created_at: Mapped[datetime] = mapped_column(server_default=func.now())
 
     __table_args__ = (ForeignKeyConstraint(["match_id", "seq"], ["balls.match_id", "balls.seq"], ondelete="CASCADE"),)
+
+
+class InningsSummary(Base):
+    """The AI's look back at a finished innings: one sentence and three highlights."""
+
+    __tablename__ = "innings_summaries"
+
+    match_id: Mapped[str] = mapped_column(ForeignKey("matches.id"), primary_key=True)
+    game: Mapped[int] = mapped_column(primary_key=True)
+    innings: Mapped[int] = mapped_column(primary_key=True)
+    batting_team: Mapped[str]
+    score: Mapped[str]
+    text: Mapped[str]
+    highlights: Mapped[list[str]] = mapped_column(JSONB)
+    created_at: Mapped[datetime] = mapped_column(server_default=func.now())

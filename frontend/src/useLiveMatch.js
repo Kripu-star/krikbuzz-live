@@ -14,6 +14,7 @@ export function useLiveMatch(matchId) {
   const onChat = useCallback((added) => setMessages((old) => addMessages(old ?? [], added)), []);
   const [commentary, setCommentary] = useState({}); // { seq: the AI's line }
   const onLines = useCallback((lines) => setCommentary((old) => addLines(old, lines)), []);
+  const [summary, setSummary] = useState(null); // the AI's look back at the last finished innings
   const [info, setInfo] = useState(null); // team names and overs, which don't change
 
   // Opens the feed when the screen appears; React calls the returned function to close it.
@@ -22,6 +23,7 @@ export function useLiveMatch(matchId) {
       if (message.type === "over_result") setOverResult(message);
       if (message.type === "chat") onChat([message]);
       if (message.type === "commentary") onLines(message.lines);
+      if (message.type === "innings_summary") setSummary(message.summary);
     };
     return openFeed(matchId, { onBalls, onMessage, onStatus: setStatus });
   }, [matchId, onChat, onLines]);
@@ -37,6 +39,9 @@ export function useLiveMatch(matchId) {
     api(`/matches/${encodeURIComponent(matchId)}/commentary`)
       .then((data) => current && onLines(data.lines))
       .catch(() => {}); // the plain descriptions are still there
+    api(`/matches/${encodeURIComponent(matchId)}/summary`)
+      .then((data) => current && setSummary(data.summary))
+      .catch(() => {});
     return () => {
       current = false;
     };
@@ -62,6 +67,7 @@ export function useLiveMatch(matchId) {
     messages,
     onChat,
     commentary,
+    summary,
     maxOvers: info?.maxOvers,
     name: info?.name,
     teamName: (code) => info?.teams[code] ?? code,

@@ -13,9 +13,10 @@ from app.facts import match_facts
 from app.live import get_redis
 from app.llm import NoModelAvailable
 from app.match_service import current_game_no, delivery_of, game_balls, new_game
-from app.models import Ball, Commentary
+from app.models import Ball, Commentary, InningsSummary
 from app.rate_limit import allow
 from app.routes_matches import CurrentMatch, Session
+from app.summary import summary_json
 
 router = APIRouter(prefix="/api/matches/{match_id}", tags=["ai"])
 
@@ -36,6 +37,16 @@ async def commentary(match: CurrentMatch, session: Session) -> dict:
         .order_by(Commentary.seq)
     )
     return {"lines": [{"seq": seq, "text": text} for seq, text in rows]}
+
+
+@router.get("/summary")
+async def latest_summary(match: CurrentMatch, session: Session) -> dict:
+    """The newest innings summary, or null. The next one arrives over the WebSocket."""
+    row = await session.scalar(
+        select(InningsSummary).where(InningsSummary.match_id == match.id)
+        .order_by(InningsSummary.game.desc(), InningsSummary.innings.desc()).limit(1)
+    )
+    return {"summary": summary_json(row) if row else None}
 
 
 @router.post("/ask")
