@@ -12,11 +12,14 @@ WORDS = {w: n for n, w in enumerate(
     "thirty": 30, "forty": 40, "fifty": 50, "sixty": 60, "seventy": 70, "eighty": 80, "ninety": 90, "hundred": 100,
     "century": 100, "duck": 0, "zero": 0, "twice": 2, "hat-trick": 3,
 }
+UNIT_VALUES = {"one": 1} | {w: n for w, n in WORDS.items() if 2 <= n <= 9 and w not in ("twice", "hat-trick")}
+UNITS, TENS = "|".join(UNIT_VALUES), "twenty|thirty|forty|fifty|sixty|seventy|eighty|ninety"
 PLAYER_WORDS = {word for team in TEAMS.values() for name in team["players"] for word in name.split()}
 
 
 def numbers_in(text: str) -> set[float]:
     text = re.sub(r"(?<=\d),(?=\d{3})", "", text.lower())
+    text = re.sub(rf"\b({TENS})[- ]({UNITS})\b", lambda m: str(WORDS[m[1]] + UNIT_VALUES[m[2]]), text)  # fifty-one -> 51
     found = {float(n) for n in re.findall(r"\d+(?:\.\d+)?", text)}
     return found | {float(WORDS[w]) for w in re.findall(r"[a-z]+(?:-trick)?", text) if w in WORDS}
 

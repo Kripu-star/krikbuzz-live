@@ -47,7 +47,7 @@ Reply with only a JSON object from ball id to line, like {"812": "Two more to Ra
 
 # Things the ball data can't know. A line with any of these was made up.
 INVENTED = re.compile(
-    r"\b(covers?|mid-?wicket|mid-?on|mid-?off|square|fine leg|third man|long-?on|long-?off|slips?|gully|point|"
+    r"\b(covers?|mid-?wicket|mid-?on|mid-?off|square|fine leg|third man|long-?on|long-?off|(at|in|the|first|second) slips?|gully|point|"
     r"pull(s|ed)?|driv(e|es|en|ing)|drove|cuts?|sweeps?|swept|hook(s|ed)?|flick(s|ed)?|loft(s|ed)?|edge[sd]?|"
     r"defen(d|ds|ded|ce)|block(s|ed)?|yorker|bouncer|full toss|googly|spin(s|ner|ning)?|swing(s|ing)?|pace|crowd|stands|ropes?|div(e|es|ing)|"
     r"fielders?|keeper|stumps?|straight|ground)\b",

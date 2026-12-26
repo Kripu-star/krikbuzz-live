@@ -115,6 +115,8 @@ def test_match_facts_through_a_whole_game():
     ("Rane moves to 24", False),
     ("Rane hits three sixes", False),
     ("Dev Rane brings up his fifty", False),
+    ("MUM move on to forty-five", True),
+    ("MUM move on to forty-six", False),
     ("Kabir Sathe has 23", False),  # the right number for the wrong player
     ("more runs for Rane", True),  # not Vihaan More
     ("रन 23", True),
@@ -133,6 +135,8 @@ def test_bad_commentary_lines_are_dropped():
     assert check_lines(f"```json\n{json.dumps(reply)}\n```", facts) == {1: "Four more to Rane, and he's on 8!"}
     assert check_lines('{"1": "What a yorker"}', facts) == {}
     assert check_lines('{"1": "Rane blocked it"}', facts) == {}
+    assert check_lines('{"1": "Caught at slip!"}', facts) == {}
+    assert check_lines('{"1": "MUM slip to 20/1"}', facts) == {1: "MUM slip to 20/1"}  # not a fielder this time
     for useless in ("no json here", '{"abc": "x"}', '{"1": '):
         with pytest.raises(ValueError):
             check_lines(useless, facts)
