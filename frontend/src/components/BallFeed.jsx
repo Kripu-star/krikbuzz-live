@@ -4,7 +4,7 @@ import { Ball } from "./Scoreboard.jsx";
 export default function BallFeed({ match, started }) {
   if (!started) return <p className="empty">Every ball will appear here as it's bowled.</p>;
 
-  return overs(match.balls).map((over) => {
+  const feed = overs(match.balls).map((over) => {
     const { score, battingTeam } = over.balls.at(-1);
     return (
       <section key={`${over.innings}-${over.over}`} className="over">
@@ -24,6 +24,7 @@ export default function BallFeed({ match, started }) {
                 <span className="what">
                   <strong>{text}</strong>
                   <span>{ball.bowler} to {ball.batter}</span>
+                  {match.commentary[ball.seq] && <em>{match.commentary[ball.seq]}</em>}
                 </span>
               </li>
             );
@@ -32,4 +33,10 @@ export default function BallFeed({ match, started }) {
       </section>
     );
   });
+  return (
+    <>
+      <p className="ai-note">Lines in italics are written by AI from the ball data.</p>
+      {feed}
+    </>
+  );
 }

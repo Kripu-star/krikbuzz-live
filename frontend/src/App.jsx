@@ -1,4 +1,5 @@
 import { useState } from "react";
+import Ask from "./components/Ask.jsx";
 import AuthDialog from "./components/AuthDialog.jsx";
 import Announcer from "./components/Announcer.jsx";
 import BallFeed from "./components/BallFeed.jsx";
@@ -7,6 +8,7 @@ import Predict from "./components/Predict.jsx";
 import Scoreboard from "./components/Scoreboard.jsx";
 import Scorecard from "./components/Scorecard.jsx";
 import Tabs from "./components/Tabs.jsx";
+import { useAsk } from "./useAsk.js";
 import { useAuth } from "./useAuth.js";
 import { useLiveMatch } from "./useLiveMatch.js";
 import { usePredictions } from "./usePredictions.js";
@@ -17,6 +19,7 @@ export default function App() {
   const match = useLiveMatch("demo");
   const auth = useAuth();
   const predictions = usePredictions(match, auth);
+  const ask = useAsk(match.id);
   const [authOpen, setAuthOpen] = useState(false);
 
   if (match.status === "not-found") {
@@ -65,7 +68,8 @@ export default function App() {
               label: "Chat",
               content: <Chat match={match} auth={auth} onLogIn={() => setAuthOpen(true)} />,
             },
-            { id: "card", label: "Scorecard", content: <Scorecard match={match} started={started} /> },
+            { id: "ask", label: "Ask", content: <Ask ask={ask} /> },
+            { id: "card", label: "Card", content: <Scorecard match={match} started={started} /> },
           ]}
         />
       </main>

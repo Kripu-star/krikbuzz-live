@@ -106,11 +106,32 @@ abbr { text-decoration: none; }
 .over-sum { color: var(--soft); }
 .over ol { background: var(--card); }
 .over li { display: flex; align-items: center; gap: 0.75rem; padding: 0.55rem 1rem; border-bottom: 1px solid var(--line); }
-.when { width: 2rem; color: var(--soft); font: 600 1.05rem/1 var(--numbers); }
+.when { flex: none; width: 2rem; color: var(--soft); font: 600 1.05rem/1 var(--numbers); }
 .over .ball { width: 2.6rem; }
 .what { display: grid; min-width: 0; }
 .what strong { font-weight: 600; }
 .what > span { color: var(--soft); font-size: 0.9rem; }
+
+.what em { margin-top: 0.15rem; }
+.ai-note { padding: 0.75rem 1rem 0; color: var(--soft); font-size: 0.85rem; }
+
+/* Ask the match */
+.ask { background: var(--card); padding: 1.1rem 1rem; }
+.ask h3 { font: 700 1.5rem/1.15 var(--numbers); }
+.ask > h3 + p { color: var(--soft); }
+.ask-row { display: flex; gap: 0.5rem; margin-top: 0.75rem; }
+.ask-row input { flex: 1; min-width: 0; min-height: 46px; padding: 0 0.75rem; border: 1px solid var(--soft); border-radius: 0.4rem; background: var(--page); }
+.ask-row .primary { padding: 0 1.1rem; }
+.ideas { display: flex; flex-wrap: wrap; gap: 0.5rem; margin-top: 0.75rem; }
+.ideas button { border: 1px solid var(--action); border-radius: 1.4rem; background: none; color: var(--action); padding: 0 0.9rem; }
+.ideas button:disabled { opacity: 0.6; cursor: wait; }
+.answers li { background: var(--card); border-top: 1px solid var(--line); padding: 0.85rem 1rem; overflow-wrap: anywhere; }
+.answers .question { color: var(--soft); }
+.answers .answer { font-size: 1.1rem; margin-top: 0.15rem; }
+.answers details { margin-top: 0.35rem; color: var(--soft); font-size: 0.9rem; }
+.answers summary { min-height: 44px; display: list-item; align-content: center; cursor: pointer; color: var(--action); }
+.answers ul { padding-left: 1.1rem; }
+.answers ul li { padding: 0.15rem 0; border: 0; }
 
 /* Scorecard */
 .innings { font-variant-numeric: tabular-nums; }

@@ -2,6 +2,7 @@ import { useCallback, useEffect, useReducer, useState } from "react";
 import { api } from "./api.js";
 import { openFeed } from "./liveFeed.js";
 import { addMessages } from "./chat.js";
+import { addLines } from "./commentary.js";
 import { addBalls, emptyMatch } from "./match.js";
 
 /** Everything the screen needs to know about a match, kept up to date. */
@@ -11,6 +12,8 @@ export function useLiveMatch(matchId) {
   const [overResult, setOverResult] = useState(null); // how the last over went, with the new leaderboard
   const [messages, setMessages] = useState(null); // fan chat; null until loaded
   const onChat = useCallback((added) => setMessages((old) => addMessages(old ?? [], added)), []);
+  const [commentary, setCommentary] = useState({}); // { seq: the AI's line }
+  const onLines = useCallback((lines) => setCommentary((old) => addLines(old, lines)), []);
   const [info, setInfo] = useState(null); // team names and overs, which don't change
 
   // Opens the feed when the screen appears; React calls the returned function to close it.
@@ -18,22 +21,26 @@ export function useLiveMatch(matchId) {
     const onMessage = (message) => {
       if (message.type === "over_result") setOverResult(message);
       if (message.type === "chat") onChat([message]);
+      if (message.type === "commentary") onLines(message.lines);
     };
     return openFeed(matchId, { onBalls, onMessage, onStatus: setStatus });
-  }, [matchId, onChat]);
+  }, [matchId, onChat, onLines]);
 
-  // Chat has no seq to replay from, so after every reconnect we fetch the recent messages
-  // and merge them in. Ones we already have are recognised by their id.
+  // Only balls are replayed after a reconnect. For chat and commentary we fetch the recent
+  // ones and merge them in. Those we already have are recognised by their id or seq.
   useEffect(() => {
     if (status !== "live") return;
     let current = true;
     api(`/matches/${encodeURIComponent(matchId)}/chat`)
       .then((data) => current && onChat(data.messages))
       .catch(() => {});
+    api(`/matches/${encodeURIComponent(matchId)}/commentary`)
+      .then((data) => current && onLines(data.lines))
+      .catch(() => {}); // the plain descriptions are still there
     return () => {
       current = false;
     };
-  }, [matchId, status, onChat]);
+  }, [matchId, status, onChat, onLines]);
 
   // Tried again on each reconnect if it failed. Until it works, team codes stand in for names.
   useEffect(() => {
@@ -54,6 +61,7 @@ export function useLiveMatch(matchId) {
     overResult,
     messages,
     onChat,
+    commentary,
     maxOvers: info?.maxOvers,
     name: info?.name,
     teamName: (code) => info?.teams[code] ?? code,
