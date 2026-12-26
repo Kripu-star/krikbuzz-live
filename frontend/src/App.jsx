@@ -2,6 +2,7 @@ import { useState } from "react";
 import AuthDialog from "./components/AuthDialog.jsx";
 import Announcer from "./components/Announcer.jsx";
 import BallFeed from "./components/BallFeed.jsx";
+import Chat from "./components/Chat.jsx";
 import Predict from "./components/Predict.jsx";
 import Scoreboard from "./components/Scoreboard.jsx";
 import Scorecard from "./components/Scorecard.jsx";
@@ -53,11 +54,16 @@ export default function App() {
         <Scoreboard match={match} started={started} />
         <Tabs
           tabs={[
-            { id: "feed", label: "Ball by ball", content: <BallFeed match={match} started={started} /> },
+            { id: "feed", label: "Balls", content: <BallFeed match={match} started={started} /> },
             {
               id: "predict",
               label: "Predict",
               content: <Predict match={match} predictions={predictions} user={auth.user} onLogIn={() => setAuthOpen(true)} />,
+            },
+            {
+              id: "chat",
+              label: "Chat",
+              content: <Chat match={match} auth={auth} onLogIn={() => setAuthOpen(true)} />,
             },
             { id: "card", label: "Scorecard", content: <Scorecard match={match} started={started} /> },
           ]}
