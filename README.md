@@ -18,8 +18,9 @@ A real-time cricket match centre. Follow a match ball by ball, predict the next 
 | Fan chat: 5 messages per 10 seconds, moderation returns 422 | Done | `backend/app/routes_chat.py`, `moderation.py` |
 | One line of AI commentary per ball | Done | `backend/app/commentary.py` |
 | Ask the match, with sources, refusing what the data can't answer | Done | `backend/app/ask.py`, `grounding.py` |
+| AI summary of each innings, with three highlights | Done | `backend/app/summary.py` |
 | Mobile layout, keyboard and screen reader basics, loading and error states | Done | `frontend/src` |
-| AI innings summary, push notifications, offline scorecard, voice questions | Not built | |
+| Push notifications, offline scorecard, voice questions | Not built | |
 
 ### Known limits
 
@@ -92,6 +93,7 @@ It fails if any fan misses a ball, gets one twice, or waits more than a second.
 | `POST /api/matches/:id/chat` | Fan | `{text}` |
 | `GET /api/matches/:id/chat` | | Recent messages |
 | `GET /api/matches/:id/commentary` | | AI lines for the current game |
+| `GET /api/matches/:id/summary` | | AI summary of the last finished innings |
 | `POST /api/matches/:id/ask` | | `{question}` returns `{answer, answerable, sources}` |
 | `POST /api/matches/:id/simulate` | Admin | Bowl 1 to 12 balls now |
 

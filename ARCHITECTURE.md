@@ -34,6 +34,7 @@ Everything runs in Docker Compose on one server. The simulator, the commentary w
 | `predictions` | `id` | Unique on `(match, game, innings, over, user)`: one per fan per over |
 | `chat_messages` | `id` | Only messages that passed moderation |
 | `commentary` | `(match_id, seq)` | The AI's line, kept apart from the ball |
+| `innings_summaries` | `(match_id, game, innings)` | The AI's sentence and three highlights: one per innings |
 
 `seq` never goes back, while `game` counts 1, 2, 3 as the demo match loops. The primary key on `balls` does two jobs: Postgres refuses a repeated `seq`, and "every ball after N" is a quick range read.
 
@@ -63,7 +64,7 @@ Telling a model not to invent numbers is only a request, so our code checks.
 
 This was needed: in a trial, a model read "4 sixes" and "1 six" and answered 10. The check rejects that answer. We also added ready-made match totals, so no model has to add.
 
-Commentary lines go through the same check, plus a list of things ball data can't know, such as "through the covers" or "a yorker".
+Commentary lines go through the same check, plus a list of things ball data can't know, such as "through the covers" or "a yorker". After each innings the same process writes a summary with three highlights. Each highlight names its facts, and one unsupported sentence refuses the whole summary.
 
 **The AI never holds anything up.** Commentary is its own process, working from balls already saved. For every AI job there is a list of models: one that fails is rested for a while and the next is tried. When all fail, commentary falls back to plain descriptions, chat to a word list, and Ask says it is busy.
 
