@@ -43,6 +43,6 @@ async def redis():
 
 
 @pytest.fixture
-async def api():
+async def api(redis):
     async with AsyncClient(transport=ASGITransport(app=app), base_url="http://test") as client:
         yield client

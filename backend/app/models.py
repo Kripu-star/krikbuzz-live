@@ -96,3 +96,17 @@ class Prediction(Base):
         UniqueConstraint("match_id", "game", "innings", "over", "user_id", name="uq_predictions_one_per_over"),
         Index("ix_predictions_user_match", "user_id", "match_id"),
     )
+
+
+class ChatMessage(Base):
+    """Only messages that passed moderation. Blocked ones are never stored."""
+
+    __tablename__ = "chat_messages"
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    match_id: Mapped[str] = mapped_column(ForeignKey("matches.id"))
+    user_id: Mapped[int] = mapped_column(ForeignKey("users.id", ondelete="CASCADE"))
+    text: Mapped[str]
+    created_at: Mapped[datetime] = mapped_column(server_default=func.now())
+
+    __table_args__ = (Index("ix_chat_messages_match_id", "match_id", "id"),)

@@ -2,15 +2,19 @@
 
 from typing import Annotated
 
-from fastapi import APIRouter, Depends, HTTPException
+from fastapi import APIRouter, Depends, HTTPException, Request
 from pydantic import AfterValidator, BaseModel, Field, StringConstraints
+from redis.asyncio import Redis
+from redis.exceptions import RedisError
 from sqlalchemy import select
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.auth import CurrentUser
 from app.db import get_session
+from app.live import get_redis
 from app.models import User
+from app.rate_limit import allow
 from app.security import create_token, hash_password, password_matches
 
 router = APIRouter(prefix="/api/auth", tags=["auth"])
@@ -67,8 +71,20 @@ async def signup(body: SignupBody, session: Session) -> dict:
 NOBODY = "$2b$12$Izd6SFCyjJFLC852lJY0nOMOcu1yA.H4uyCXfJ6uDDUlY3ggxKOkW"
 
 
+LOGIN_TRIES, LOGIN_SECONDS = 10, 300
+
+
 @router.post("/login")
-async def login(body: LoginBody, session: Session) -> dict:
+async def login(body: LoginBody, request: Request, session: Session, redis: Annotated[Redis, Depends(get_redis)]) -> dict:
+    # Counted per address and email together, so guessing gets slow, but nobody can lock
+    # someone else out by typing their email. If Redis is down, logging in still works.
+    tries = f"login-limit:{request.client.host}:{body.email}"
+    try:
+        if not await allow(redis, tries, LOGIN_TRIES, LOGIN_SECONDS):
+            raise HTTPException(429, "Too many tries. Wait a few minutes.", headers={"Retry-After": str(LOGIN_SECONDS)})
+    except RedisError:
+        pass
+
     user = await session.scalar(select(User).where(User.email == body.email))
     # Do the slow check even when the email is unknown, and give one answer for both
     # mistakes. Otherwise the reply, or how fast it comes, reveals who has an account.
@@ -77,6 +93,10 @@ async def login(body: LoginBody, session: Session) -> dict:
     )
     if user is None or not correct:
         raise HTTPException(401, "Wrong email or password")
+    try:
+        await redis.delete(tries)
+    except RedisError:
+        pass
     return logged_in(user)
 
 
