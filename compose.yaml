@@ -60,6 +60,14 @@ services:
       migrate: { condition: service_completed_successfully }
       redis: { condition: service_healthy }
 
+  # Writes the AI's line for each ball. Separate, so a slow AI can never hold up the match.
+  commentary:
+    <<: [*defaults, *backend]
+    command: ["python", "-m", "app.commentary"]
+    depends_on:
+      migrate: { condition: service_completed_successfully }
+      redis: { condition: service_healthy }
+
   # Two copies of the API. Each hears every ball through Redis and passes it to its own fans.
   api1: &api
     <<: [*defaults, *backend]

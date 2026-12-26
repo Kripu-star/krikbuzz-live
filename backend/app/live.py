@@ -80,6 +80,22 @@ def simulate_key(match_id: str) -> str:
     return f"simulate:{match_id}"
 
 
+def watching_key(match_id: str) -> str:
+    """Exists in Redis only while someone has this match open."""
+    return f"watching:{match_id}"
+
+
+async def announce_viewers() -> None:
+    """Runs in every API copy. AI commentary costs requests, so it is only written while this key exists."""
+    while True:
+        try:
+            for match_id in list(hub.rooms):
+                await redis_client.set(watching_key(match_id), 1, ex=15)
+        except (RedisError, OSError):
+            pass  # relay_from_redis already logs that Redis is away
+        await asyncio.sleep(3)
+
+
 async def publish(redis: Redis, match_id: str, message: dict) -> None:
     """Announce a message to every API copy."""
     await redis.publish(CHANNEL_PREFIX + match_id, json.dumps(message))

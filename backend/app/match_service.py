@@ -46,13 +46,19 @@ async def load_current_game(session: AsyncSession, match: Match) -> tuple[Game, 
     """Rebuild the game in progress by replaying its balls. Returns (game, game number, last seq)."""
     game_no = await current_game_no(session, match.id)
     game, last_seq = new_game(match, game_no), 0
-    rows = await session.scalars(
-        select(Ball).where(Ball.match_id == match.id, Ball.game == game_no).order_by(Ball.seq)
-    )
-    for b in rows:
-        game.apply(Delivery(b.runs_bat, b.extra_type, b.extra_runs, b.wicket))
+    for b in await game_balls(session, match.id, game_no):
+        game.apply(delivery_of(b))
         last_seq = b.seq
     return game, game_no, last_seq
+
+
+async def game_balls(session: AsyncSession, match_id: str, game_no: int) -> list[Ball]:
+    query = select(Ball).where(Ball.match_id == match_id, Ball.game == game_no).order_by(Ball.seq)
+    return list(await session.scalars(query))
+
+
+def delivery_of(b: Ball) -> Delivery:
+    return Delivery(b.runs_bat, b.extra_type, b.extra_runs, b.wicket)
 
 
 async def balls_after(session: AsyncSession, match_id: str, since: int) -> tuple[list[Ball], bool]:

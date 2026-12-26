@@ -12,7 +12,9 @@ log = logging.getLogger("uvicorn.error")
 
 GROQ_API_KEY = os.environ.get("GROQ_API_KEY", "")
 GEMINI_API_KEY = os.environ.get("GEMINI_API_KEY", "")
-REST_AFTER_LIMIT = 60  # seconds to leave a model alone when it says we've asked too often
+# Seconds to leave a model alone, so a broken one doesn't slow down every request
+REST_AFTER_LIMIT = 60  # it said we've asked too often
+REST_AFTER_FAILURE = 20  # it was down, or too slow
 
 
 class NoModelAvailable(Exception):
@@ -56,7 +58,8 @@ async def ask_model(model: Model, system: str, user: str, max_tokens: int, timeo
         timeout=timeout,
     )
     response.raise_for_status()
-    return response.json()["candidates"][0]["content"]["parts"][0]["text"]
+    parts = response.json()["candidates"][0]["content"]["parts"]
+    return "".join(part["text"] for part in parts if not part.get("thought"))  # skip the model's thinking
 
 
 async def complete[T](
@@ -72,8 +75,10 @@ async def complete[T](
         except httpx.HTTPStatusError as error:
             status = error.response.status_code
             log.warning("AI model %s answered %s", model.name, status)
-            if status == 429:
-                resting_until[model] = time.monotonic() + REST_AFTER_LIMIT
-        except (httpx.HTTPError, ValueError, KeyError, IndexError, TypeError) as error:
+            resting_until[model] = time.monotonic() + (REST_AFTER_LIMIT if status == 429 else REST_AFTER_FAILURE)
+        except httpx.HTTPError as error:
             log.warning("AI model %s failed: %s", model.name, type(error).__name__)
+            resting_until[model] = time.monotonic() + REST_AFTER_FAILURE
+        except (ValueError, KeyError, IndexError, TypeError) as error:
+            log.warning("AI model %s gave an unusable answer: %s", model.name, error)
     raise NoModelAvailable

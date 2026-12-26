@@ -1,0 +1,30 @@
+"""Checks an AI's sentence against the facts it was given. Asking a model not to invent things
+is only a request; this is the part that enforces it."""
+
+import re
+
+from app.teams import TEAMS
+
+# "one" is left out: "one of the best" isn't a statistic.
+WORDS = {w: n for n, w in enumerate(
+    "two three four five six seven eight nine ten eleven twelve thirteen fourteen fifteen sixteen "
+    "seventeen eighteen nineteen twenty".split(), 2)} | {
+    "thirty": 30, "forty": 40, "fifty": 50, "sixty": 60, "seventy": 70, "eighty": 80, "ninety": 90, "hundred": 100,
+    "century": 100, "duck": 0, "zero": 0, "twice": 2, "hat-trick": 3,
+}
+PLAYER_WORDS = {word for team in TEAMS.values() for name in team["players"] for word in name.split()}
+
+
+def numbers_in(text: str) -> set[float]:
+    text = re.sub(r"(?<=\d),(?=\d{3})", "", text.lower())
+    found = {float(n) for n in re.findall(r"\d+(?:\.\d+)?", text)}
+    return found | {float(WORDS[w]) for w in re.findall(r"[a-z]+(?:-trick)?", text) if w in WORDS}
+
+
+def names_in(text: str) -> set[str]:
+    return PLAYER_WORDS & set(re.findall(r"\w+", text))  # capitals matter: "more runs" isn't Vihaan More
+
+
+def is_grounded(text: str, facts: str) -> bool:
+    """Every number and every player in `text` must also be in `facts`."""
+    return numbers_in(text) <= numbers_in(facts) and names_in(text) <= names_in(facts)
