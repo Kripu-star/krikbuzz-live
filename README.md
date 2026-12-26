@@ -85,7 +85,7 @@ It fails if any fan misses a ball, gets one twice, or waits more than a second.
 | `POST /api/auth/signup`, `POST /api/auth/login` | | Returns `{token, user}` |
 | `GET /api/auth/me` | Fan | Who the token belongs to |
 | `GET /api/matches`, `GET /api/matches/:id` | | Scorecards |
-| `GET /api/matches/:id/balls?since=<seq>` | | Every ball after `seq` |
+| `GET /api/matches/:id/balls?since=<seq>` | | Every ball after `seq`, up to 5,000 at a time; `hasMore` says if there are more. `since=0` means a new fan, who gets the current game from its first ball |
 | `WS /ws?matchId=<id>&since=<seq>` | | Missed balls, then live ones |
 | `POST /api/matches/:id/predictions` | Fan | `{innings, over, bucket}`; bucket is `0-5`, `6-10` or `11+` |
 | `GET /api/matches/:id/predictions` | Fan | Your own predictions |
